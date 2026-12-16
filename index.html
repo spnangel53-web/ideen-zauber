@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff5ed">
+<title>Ideen-Zauber 🌷</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff8f1;color:#59483f;font-family:system-ui,sans-serif}
+header{text-align:center;padding:25px 16px 15px}
+h1{font-size:29px;margin:5px}
+.sub{color:#987d70}
+main{max-width:600px;margin:auto;padding:12px 17px 35px}
+.card{background:white;border-radius:22px;padding:18px;margin:13px 0;box-shadow:0 4px 18px #8e6d5510}
+.jar{background:#f5e1d8;text-align:center;padding:25px 15px;border-radius:25px}
+.jarIcon{font-size:65px;display:block}
+button,select,input,textarea{font:inherit}
+button{border:0;border-radius:14px;padding:12px 16px;background:#dba9a5;color:#493b35;font-weight:650;cursor:pointer}
+.primary{background:#655047;color:white;width:100%;font-size:17px;padding:15px}
+.secondary{background:#eee3da}
+input,textarea,select{width:100%;padding:12px;border:1px solid #e8d9cf;border-radius:12px;background:#fffdfa;color:#59483f;margin:5px 0 12px}
+textarea{min-height:65px}
+label{font-size:13px;font-weight:650}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.categories{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.cat{background:white;border:1px solid #f0e5dc;border-radius:15px;padding:13px;text-align:left}
+.idea{border:1px solid #f1e6df}
+.idea h3{margin:3px 0 5px}
+.muted{font-size:13px;color:#987d70}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.actions button{padding:8px 11px;font-size:13px}
+nav{display:flex;gap:7px;overflow:auto;padding:8px 0}
+nav button{white-space:nowrap;background:#f0e5dc}
+nav button.active{background:#655047;color:white}
+.hidden{display:none}
+#result{background:#fff;text-align:center;border-radius:20px;padding:17px;margin-top:14px}
+footer{text-align:center;color:#ad9588;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<div style="font-size:24px">🌷 ✨ 🌷</div>
+<h1>Ideen-Zauber</h1>
+<div class="sub">Deine kleine Schatzkiste voller Möglichkeiten</div>
+</header>
+<main>
+<section class="jar">
+<span class="jarIcon" id="jar">🫙</span>
+<h2>Worauf hast du heute Lust?</h2>
+<p class="muted">Lass den Zufall entscheiden!</p>
+<button class="primary" onclick="draw()">🎲 Überrasch mich!</button>
+<div id="result" class="hidden"></div>
+</section>
+
+<section class="card">
+<h3>🌼 Nach Kategorie stöbern</h3>
+<div id="categories" class="categories"></div>
+<div class="row" style="margin-top:12px">
+<button class="secondary" onclick="addCategory()">＋ Kategorie</button>
+<button onclick="draw('Alle')">🎲 Alle Ideen</button>
+</div>
+</section>
+
+<section class="card">
+<h3>✨ Deine Ideensammlung</h3>
+<nav>
+<button class="active" onclick="showTab('Alle',this)">Alle</button>
+<button onclick="showTab('Favoriten',this)">❤️ Favoriten</button>
+<button onclick="showTab('Erledigt',this)">✓ Erledigt</button>
+</nav>
+<div id="ideas"></div>
+<button class="primary" onclick="addIdea()">＋ Neue Idee hinzufügen</button>
+</section>
+<footer>Mit Liebe für dich gemacht 🌷</footer>
+</main>
+
+<script>
+const defaults=["Filme & Serien","Spielen","Kochen & Backen","Lesen","Kreatives","Ausflüge","Wellness"];
+let categories=JSON.parse(localStorage.getItem("izCats")||"null")||defaults;
+let ideas=JSON.parse(localStorage.getItem("izIdeas")||"null")||[
+ {id:1,title:"Einen neuen Kuchen backen",cat:"Kochen & Backen",notes:"Etwas Neues ausprobieren!",link:"",fav:false,done:false},
+ {id:2,title:"Einen gemütlichen Filmabend machen",cat:"Filme & Serien",notes:"",link:"",fav:false,done:false},
+ {id:3,title:"Ein neues Brettspiel spielen",cat:"Spielen",notes:"",link:"",fav:false,done:false}
+];
+let tab="Alle",filter="Alle";
+function save(){
+ localStorage.setItem("izCats",JSON.stringify(categories));
+ localStorage.setItem("izIdeas",JSON.stringify(ideas));
+}
+function emoji(c){
+ return ({"Filme & Serien":"🎬","Spielen":"🎲","Kochen & Backen":"🍰","Lesen":"📚","Kreatives":"🎨","Ausflüge":"🌿","Wellness":"🛁"})[c]||"✨";
+}
+function render(){
+ document.getElementById("categories").innerHTML=categories.map(c=>
+ `<button class="cat" onclick="draw(${JSON.stringify(c)})">${emoji(c)} ${esc(c)}<br><small>${ideas.filter(i=>i.cat===c&&!i.done).length} Ideen</small></button>`
+ ).join("");
+ let list=ideas.filter(i=>tab==="Alle"?!i.done:tab==="Favoriten"?i.fav&&!i.done:i.done);
+ if(filter!=="Alle"&&tab==="Alle")list=list.filter(i=>i.cat===filter);
+ document.getElementById("ideas").innerHTML=list.length?list.map(i=>`
+ <div class="card idea">
+ <div class="row">
+ <div><h3>${emoji(i.cat)} ${esc(i.title)}</h3><div class="muted">${esc(i.cat)}</div></div>
+ <button class="secondary" onclick="fav(${i.id})">${i.fav?"❤️":"♡"}</button>
+ </div>
+ ${i.notes?`<p>${esc(i.notes)}</p>`:""}
+ ${i.link?`<a href="${safeLink(i.link)}" target="_blank" rel="noopener">🔗 Link öffnen</a>`:""}
+ <div class="actions">
+ <button class="secondary" onclick="editIdea(${i.id})">✏️ Bearbeiten</button>
+ <button class="secondary" onclick="done(${i.id})">${i.done?"↩ Zurück":"✓ Erledigt"}</button>
+ <button class="secondary" onclick="removeIdea(${i.id})">🗑 Löschen</button>
+ </div></div>`).join(""):"<p class='muted'>Hier warten noch neue Ideen auf dich. 🌱</p>";
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function safeLink(s){try{let u=new URL(s);return ["http:","https:"].includes(u.protocol)?u.href:"#"}catch{return "#"}}
+function draw(cat="Alle"){
+ let pool=ideas.filter(i=>!i.done&&(cat==="Alle"||i.cat===cat));
+ let box=document.getElementById("result");
+ box.classList.remove("hidden");
+ if(!pool.length){box.innerHTML="🌱<p>Hier gibt es noch keine offenen Ideen.</p>";return;}
+ let i=pool[Math.floor(Math.random()*pool.length)];
+ box.innerHTML=`<div class="muted">DEINE ZUFALLSIDEE</div><h2>${emoji(i.cat)} ${esc(i.title)}</h2><p>${esc(i.cat)}</p>${i.notes?`<p>${esc(i.notes)}</p>`:""}<button onclick="draw('${cat==="Alle"?"Alle":esc(cat)}')">🎲 Nochmal ziehen</button>`;
+ document.getElementById("jar").textContent="🎉";
+ setTimeout(()=>document.getElementById("jar").textContent="🫙",900);
+}
+function addIdea(old=null){
+ let title=prompt("Was möchtest du machen?",old?.title||"");if(!title?.trim())return;
+ let cat=prompt("Welche Kategorie?",old?.cat||categories[0]||"Sonstiges");if(!cat?.trim())return;
+ cat=cat.trim();if(!categories.includes(cat))categories.push(cat);
+ let notes=prompt("Notizen (optional):",old?.notes||"")??old?.notes??"";
+ let link=prompt("Link (optional):",old?.link||"")??old?.link??"";
+ if(old){Object.assign(old,{title:title.trim(),cat,notes,link});}
+ else ideas.unshift({id:Date.now(),title:title.trim(),cat,notes,link,fav:false,done:false});
+ save();render();
+}
+function editIdea(id){addIdea(ideas.find(i=>i.id===id));}
+function addCategory(){
+ let c=prompt("Wie soll deine neue Kategorie heißen?");
+ if(c?.trim()&&!categories.includes(c.trim())){categories.push(c.trim());save();render();}
+}
+function fav(id){let i=ideas.find(i=>i.id===id);i.fav=!i.fav;save();render();}
+function done(id){let i=ideas.find(i=>i.id===id);i.done=!i.done;save();render();}
+function removeIdea(id){if(confirm("Diese Idee wirklich löschen?")){ideas=ideas.filter(i=>i.id!==id);save();render();}}
+function showTab(t,b){tab=t;filter="Alle";document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");render();}
+render();
+</script>
+</body>
+</html>
